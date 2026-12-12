@@ -94,3 +94,21 @@ CREATE TABLE IF NOT EXISTS audit_events (
 CREATE INDEX IF NOT EXISTS campaigns_store_idx ON campaigns(store_id,created_at DESC);
 CREATE INDEX IF NOT EXISTS notifications_store_idx ON notification_jobs(store_id,created_at DESC);
 CREATE INDEX IF NOT EXISTS audit_store_idx ON audit_events(store_id,created_at DESC);
+
+
+CREATE TABLE IF NOT EXISTS subscription_payments (
+ id BIGSERIAL PRIMARY KEY,
+ store_id BIGINT NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+ method_code VARCHAR(40) NOT NULL,
+ method_name VARCHAR(100) NOT NULL,
+ amount NUMERIC(12,2) NOT NULL CHECK(amount>0),
+ currency VARCHAR(8) NOT NULL DEFAULT 'YER',
+ transaction_reference VARCHAR(160) NOT NULL UNIQUE,
+ payer_phone VARCHAR(40),
+ plan VARCHAR(30) NOT NULL DEFAULT 'pro',
+ status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),
+ admin_note TEXT,
+ reviewed_at TIMESTAMPTZ,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS subscription_payments_status_idx ON subscription_payments(status,created_at DESC);
