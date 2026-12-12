@@ -1,0 +1,24 @@
+databases:
+  - name: nuqta-pro-db-v6un
+    databaseName: nuqta_pro
+    plan: free
+    region: frankfurt
+
+services:
+  - type: web
+    name: nuqta-pro
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install
+    startCommand: npm run db:init && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: nuqta-pro-db-v6un
+          property: connectionString
