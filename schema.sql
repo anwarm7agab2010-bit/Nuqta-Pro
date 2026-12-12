@@ -34,3 +34,11 @@ CREATE TABLE IF NOT EXISTS redemptions (
  reward_id BIGINT NOT NULL REFERENCES rewards(id), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS stamp_events_store_date_idx ON stamp_events(store_id,created_at DESC);
+
+CREATE TABLE IF NOT EXISTS super_admins (
+ id BIGSERIAL PRIMARY KEY,
+ email VARCHAR(254) NOT NULL UNIQUE,
+ password_hash TEXT NOT NULL,
+ active BOOLEAN NOT NULL DEFAULT TRUE,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
