@@ -1,17 +1,18 @@
 {
   "name": "nuqta-pro",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "main": "server.js",
+  "workspaces": ["api", "web"],
   "scripts": {
     "start": "node server.js",
     "db:init": "node scripts/init-db.js",
     "check": "node --check server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "build": "npm run build --workspace=nuqta-pro-web",
+    "typecheck": "npm run typecheck --workspace=nuqta-pro-api && npm run typecheck --workspace=nuqta-pro-web"
   },
-  "engines": {
-    "node": ">=20"
-  },
+  "engines": {"node": ">=20"},
   "dependencies": {
     "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
