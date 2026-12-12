@@ -1,0 +1,5 @@
+import type {Request,Response,NextFunction} from "express";
+import {createClient} from "@supabase/supabase-js";
+import {supabase} from "../lib/supabase";
+declare global {namespace Express {interface Request {userId?:string;merchantId?:string}}}
+export async function authenticate(req:Request,res:Response,next:NextFunction){try{const token=req.header("authorization")?.replace(/^Bearer\\s+/i,"");if(!token)return res.status(401).json({error:"Authentication required"});const auth=createClient(process.env.SUPABASE_URL!,process.env.SUPABASE_SERVICE_ROLE_KEY!,{auth:{persistSession:false}});const {data,error}=await auth.auth.getUser(token);if(error||!data.user)return res.status(401).json({error:"Invalid session"});req.userId=data.user.id;const {data:merchant}=await supabase.from("merchants").select("id").eq("user_id",req.userId).maybeSingle();if(merchant)req.merchantId=merchant.id;next();}catch{return res.status(401).json({error:"Unauthorized"});}}
