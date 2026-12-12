@@ -1,0 +1,10 @@
+import "dotenv/config";
+import express from "express";import cors from "cors";
+import merchant from "./routes/merchant";import stamps from "./routes/stamps";import customers from "./routes/customers";import branches from "./routes/branches";import payments from "./routes/payments";import webhooks from "./routes/webhooks";import wallet from "./routes/wallet";
+const app=express();app.disable("x-powered-by");
+app.use(cors({origin:(origin,cb)=>{const allowed=(process.env.APP_ORIGIN||"").split(",").map(x=>x.trim());if(!origin||allowed.includes(origin)||process.env.NODE_ENV!=="production")return cb(null,true);cb(new Error("Origin not allowed"));},credentials:true}));
+app.post("/api/webhook/esaalat",express.raw({type:"application/json"}),webhooks);
+app.use(express.json({limit:"1mb"}));app.get("/health",(_req,res)=>res.json({status:"ok",service:"nuqta-pro-api"}));
+app.use("/api/merchant",merchant);app.use("/api/stamp",stamps);app.use("/api/customers",customers);app.use("/api/branches",branches);app.use("/api/payment",payments);app.use("/api/wallet",wallet);
+app.use((err:Error,_req:express.Request,res:express.Response,_next:express.NextFunction)=>{console.error(err);res.status(500).json({error:"Internal server error"});});
+app.listen(Number(process.env.PORT||10000),()=>console.log("Nuqta Pro API started"));
