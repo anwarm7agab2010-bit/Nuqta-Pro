@@ -1,0 +1,6 @@
+const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');
+const root=path.join(__dirname,'..');
+test('schema defines all platform modules',()=>{const s=fs.readFileSync(path.join(root,'schema.sql'),'utf8');for(const name of ['stores','customers','loyalty_cards','branches','store_staff','campaigns','notification_jobs','subscriptions','audit_events','store_settings'])assert.match(s,new RegExp('CREATE TABLE IF NOT EXISTS '+name+'\\b'));});
+test('server exposes the nine feature API groups',()=>{const s=fs.readFileSync(path.join(root,'server.js'),'utf8');for(const route of ['/api/branches','/api/staff','/api/campaigns','/api/notifications','/api/billing','/api/reports/customers.csv','/api/wallet/status','/api/stamps','/api/health'])assert.ok(s.includes(route),route);});
+test('merchant UI includes module entry points',()=>{const h=fs.readFileSync(path.join(root,'public/app.html'),'utf8');for(const id of ['branchForm','staffForm','scanStart','campaignForm','billingForm','walletStatus','csvExport'])assert.ok(h.includes('id="'+id+'"'),id);});
+test('join and card pages exist',()=>{for(const f of ['public/join.html','public/card.html'])assert.ok(fs.existsSync(path.join(root,f)));});
