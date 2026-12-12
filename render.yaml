@@ -1,24 +1,80 @@
-databases:
-  - name: nuqta-pro-db-v6un
-    databaseName: nuqta_pro
-    plan: free
-    region: frankfurt
-
 services:
   - type: web
-    name: nuqta-pro
+    name: nuqta-pro-api
     runtime: node
-    plan: free
-    region: frankfurt
-    buildCommand: npm install
-    startCommand: npm run db:init && npm start
-    healthCheckPath: /api/health
+    rootDir: api
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
-      - key: JWT_SECRET
-        generateValue: true
-      - key: DATABASE_URL
-        fromDatabase:
-          name: nuqta-pro-db-v6un
-          property: connectionString
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: APP_ORIGIN
+        sync: false
+      - key: ESAALAT_BASE_URL
+        sync: false
+      - key: ESAALAT_CLIENT_ID
+        sync: false
+      - key: ESAALAT_CLIENT_SECRET
+        sync: false
+      - key: ESAALAT_WEBHOOK_SECRET
+        sync: false
+      - key: FLOOSAK_BASE_URL
+        sync: false
+      - key: FLOOSAK_MERCHANT_PHONE
+        sync: false
+      - key: FLOOSAK_SHORTCODE
+        sync: false
+      - key: FLOOSAK_TOKEN
+        sync: false
+      - key: KURAIMI_BASE_URL
+        sync: false
+      - key: KURAIMI_USERNAME
+        sync: false
+      - key: KURAIMI_PASSWORD
+        sync: false
+      - key: APPLE_PASS_PASSPHRASE
+        sync: false
+      - key: APPLE_PASS_TYPE_IDENTIFIER
+        sync: false
+      - key: APPLE_TEAM_IDENTIFIER
+        sync: false
+      - key: GOOGLE_SERVICE_ACCOUNT_EMAIL
+        sync: false
+      - key: GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY
+        sync: false
+      - key: GOOGLE_WALLET_ISSUER_ID
+        sync: false
+  - type: web
+    name: nuqta-pro-web
+    runtime: static
+    rootDir: web
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_URL
+        sync: false
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
+  - type: cron
+    name: nuqta-pro-cron
+    runtime: node
+    rootDir: api
+    schedule: "0 9 * * *"
+    buildCommand: npm install && npm run build
+    startCommand: npm run job:notify
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
