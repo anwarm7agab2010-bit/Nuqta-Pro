@@ -18,3 +18,21 @@ if(token&&store)show();
 async function loadSettings(){try{const s=await api('/settings');const f=$('#settings');if(f)for(const [k,v] of Object.entries(s))if(f.elements[k])f.elements[k].value=v;const j=await api('/settings');if($('#joinLink'))$('#joinLink').innerHTML='رابط انضمام العملاء: <a target="_blank" href="/join/'+encodeURIComponent(store.slug)+'">فتح صفحة الانضمام</a>';}catch(e){if($('#settingsMsg'))$('#settingsMsg').textContent=e.message}}
 const settingsForm=$('#settings');if(settingsForm)settingsForm.onsubmit=async e=>{e.preventDefault();try{await api('/settings',{method:'PUT',body:JSON.stringify(data(e.target))});$('#settingsMsg').textContent='تم حفظ تصميم البطاقة';}catch(x){$('#settingsMsg').textContent=x.message}};
 const oldShow=show;show=function(){oldShow();loadSettings()};
+
+async function loadModules(){if(!token||!store)return;const safe=async(p)=>{try{return await api(p)}catch(e){return []}};
+const branches=await safe('/branches');if(Array.isArray(branches))$('#branchList').innerHTML=branches.map(x=>'<p>'+esc(x.name)+'، '+esc(x.address||'')+'</p>').join('')||'لا توجد فروع';
+const staff=await safe('/staff');if(Array.isArray(staff))$('#staffList').innerHTML=staff.map(x=>'<p>'+esc(x.name)+'، '+esc(x.email)+'، '+esc(x.role)+'</p>').join('')||'لا يوجد موظفون';
+const campaigns=await safe('/campaigns');if(Array.isArray(campaigns))$('#campaignList').innerHTML=campaigns.map(x=>'<p>'+esc(x.title)+'، '+esc(x.status)+' <button type="button" data-queue="'+x.id+'">وضع في قائمة الإرسال</button></p>').join('');
+const notes=await safe('/notifications');if(Array.isArray(notes))$('#notificationList').textContent='سجل الرسائل: '+notes.length+'، الرسائل تبقى في الانتظار حتى ربط مزود إرسال.';
+const bill=await safe('/billing');if(bill&&bill.plan)$('#billingInfo').textContent='الخطة: '+bill.plan+'، الحالة: '+bill.status+'، المبلغ: '+bill.amount+' '+bill.currency;
+const report=await safe('/reports/summary');if(report&&report.customers!==undefined)$('#reportSummary').textContent='العملاء '+report.customers+'، الأختام '+report.stamps+'، الاستبدالات '+report.redemptions+'، الحملات '+report.campaigns+'، الفروع '+report.branches;
+try{const w=await api('/wallet/status');$('#walletStatus').textContent=w.message+' Apple: '+(w.appleConfigured?'جاهز':'غير مضبوط')+'، Google: '+(w.googleConfigured?'جاهز':'غير مضبوط')}catch(e){$('#walletStatus').textContent=e.message}
+}
+const bindForm=(id,p,onDone)=>{const f=$('#'+id);if(f)f.onsubmit=async e=>{e.preventDefault();try{const d=await api(p,{method:'POST',body:JSON.stringify(data(f))});f.reset();if(onDone)onDone(d);loadModules()}catch(x){alert(x.message)}}};
+bindForm('branchForm','/branches');bindForm('staffForm','/staff');bindForm('campaignForm','/campaigns');
+bindForm('billingForm','/billing/record',()=>$('#billingMsg').textContent='تم تسجيل بيانات الاشتراك.');
+document.addEventListener('click',async e=>{if(e.target.dataset.queue){try{const d=await api('/campaigns/'+e.target.dataset.queue+'/queue',{method:'POST'});alert('تم وضع '+d.queued+' رسالة في الانتظار. '+d.note);loadModules()}catch(x){alert(x.message)}}});
+$('#scanStamp').onclick=async()=>{try{const d=await api('/stamps',{method:'POST',body:JSON.stringify({cardCode:$('#scanCode').value.trim()})});$('#scanMsg').textContent='تم إضافة الختم. الرصيد: '+d.stamps;load()}catch(e){$('#scanMsg').textContent=e.message}};
+$('#scanStart').onclick=async()=>{try{if(!('BarcodeDetector'in window))throw Error('هذا المتصفح لا يدعم قراءة QR بالكاميرا. أدخل الرمز يدوياً.');const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}),video=$('#qrVideo');video.srcObject=stream;await video.play();const detector=new BarcodeDetector({formats:['qr_code']});const scan=async()=>{if(video.readyState>=2){const codes=await detector.detect(video);if(codes.length){$('#scanCode').value=codes[0].rawValue.split('/').pop();stream.getTracks().forEach(t=>t.stop());$('#scanMsg').textContent='تمت قراءة الرمز.';return}}requestAnimationFrame(scan)};scan()}catch(e){$('#scanMsg').textContent=e.message}};
+const priorShow=show;show=function(){priorShow();loadModules()};
+if(token&&store){loadModules();loadSettings()}
