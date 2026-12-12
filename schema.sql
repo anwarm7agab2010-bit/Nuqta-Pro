@@ -51,3 +51,46 @@ CREATE TABLE IF NOT EXISTS store_settings (
  brand_color VARCHAR(7) NOT NULL DEFAULT '#087f70',
  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+
+-- Growth modules: branches, staff, campaigns, notification queue, billing and audit.
+CREATE TABLE IF NOT EXISTS branches (
+ id BIGSERIAL PRIMARY KEY, store_id BIGINT NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+ name VARCHAR(140) NOT NULL, address TEXT, active BOOLEAN NOT NULL DEFAULT TRUE,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), UNIQUE(store_id,name)
+);
+ALTER TABLE loyalty_cards ADD COLUMN IF NOT EXISTS branch_id BIGINT REFERENCES branches(id) ON DELETE SET NULL;
+CREATE TABLE IF NOT EXISTS store_staff (
+ id BIGSERIAL PRIMARY KEY, store_id BIGINT NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+ branch_id BIGINT REFERENCES branches(id) ON DELETE SET NULL,
+ name VARCHAR(140) NOT NULL, email VARCHAR(254) NOT NULL, password_hash TEXT NOT NULL,
+ role VARCHAR(20) NOT NULL DEFAULT 'cashier' CHECK(role IN ('manager','cashier','viewer')),
+ active BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+ UNIQUE(store_id,email)
+);
+CREATE TABLE IF NOT EXISTS campaigns (
+ id BIGSERIAL PRIMARY KEY, store_id BIGINT NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+ title VARCHAR(160) NOT NULL, message TEXT NOT NULL, status VARCHAR(20) NOT NULL DEFAULT 'draft',
+ audience VARCHAR(20) NOT NULL DEFAULT 'all', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS notification_jobs (
+ id BIGSERIAL PRIMARY KEY, store_id BIGINT NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+ campaign_id BIGINT REFERENCES campaigns(id) ON DELETE SET NULL,
+ channel VARCHAR(20) NOT NULL DEFAULT 'in_app', recipient VARCHAR(254), message TEXT NOT NULL,
+ status VARCHAR(20) NOT NULL DEFAULT 'queued', created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS subscriptions (
+ id BIGSERIAL PRIMARY KEY, store_id BIGINT NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+ plan VARCHAR(30) NOT NULL DEFAULT 'trial', status VARCHAR(20) NOT NULL DEFAULT 'trial',
+ amount NUMERIC(12,2) NOT NULL DEFAULT 0, currency VARCHAR(8) NOT NULL DEFAULT 'SAR',
+ starts_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), ends_at TIMESTAMPTZ,
+ reference VARCHAR(160), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS audit_events (
+ id BIGSERIAL PRIMARY KEY, store_id BIGINT NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
+ actor VARCHAR(254), action VARCHAR(80) NOT NULL, details JSONB NOT NULL DEFAULT '{}'::jsonb,
+ created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS campaigns_store_idx ON campaigns(store_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS notifications_store_idx ON notification_jobs(store_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS audit_store_idx ON audit_events(store_id,created_at DESC);
