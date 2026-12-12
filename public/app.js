@@ -38,3 +38,10 @@ const priorShow=show;show=function(){priorShow();loadModules()};
 if(token&&store){loadModules();loadSettings()}
 
 const csvLink=$('#csvExport');if(csvLink)csvLink.onclick=async e=>{e.preventDefault();try{const r=await fetch('/api/reports/customers.csv',{headers:{Authorization:'Bearer '+token}});if(!r.ok)throw Error('تعذر تصدير التقرير');const blob=await r.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='nuqta-customers.csv';a.click();URL.revokeObjectURL(url)}catch(x){alert(x.message)}};
+
+
+async function loadPaymentOptions(){try{const d=await api('/payment-methods'),sel=$('#payMethod'),box=$('#paymentMethods');sel.innerHTML='';box.innerHTML='';if(!d.methods.length){box.textContent='لم تُفعّل وسائل الاستلام بعد. ستظهر هنا بعد إضافة بيانات حسابات Nuqta Pro الرسمية في إعدادات الخادم.';return;}for(const m of d.methods){const o=document.createElement('option');o.value=m.id;o.textContent=m.name;sel.appendChild(o);const card=document.createElement('div');card.className='box';card.innerHTML='<b>'+esc(m.name)+'</b><p>اسم المستفيد: '+esc(m.accountName||'غير محدد')+'</p><p>رقم الحساب أو المحفظة: '+esc(m.accountNumber||'غير محدد')+'</p><p>'+esc(m.instructions||'')+'</p>';box.appendChild(card);}}catch(e){$('#paymentMethods').textContent=e.message}}
+const payForm=$('#paymentSubmit');if(payForm)payForm.onsubmit=async e=>{e.preventDefault();try{const d=await api('/billing/submit-payment',{method:'POST',body:JSON.stringify(data(payForm))});$('#paymentMsg').textContent=d.message+' رقم الطلب: '+d.id;payForm.reset();loadPaymentHistory()}catch(x){$('#paymentMsg').textContent=x.message}};
+async function loadPaymentHistory(){try{const rows=await api('/billing/payments');$('#paymentHistory').innerHTML=rows.map(x=>'<p>'+esc(x.method_name)+'، '+x.amount+' '+esc(x.currency)+'، '+esc(x.transaction_reference)+'، الحالة: '+esc(x.status)+'</p>').join('')||'لا توجد طلبات دفع بعد.'}catch(e){}}
+const originalModules=loadModules;loadModules=async function(){await originalModules();loadPaymentOptions();loadPaymentHistory()};
+if(token&&store){loadPaymentOptions();loadPaymentHistory()}
