@@ -15,3 +15,6 @@ $('#customer').onsubmit=async e=>{e.preventDefault();try{const d=await api('/cus
 $('#reward').onsubmit=async e=>{e.preventDefault();try{await api('/rewards',{method:'POST',body:JSON.stringify(data(e.target))});e.target.reset();load()}catch(x){alert(x.message)}};
 $('#stamp').onsubmit=async e=>{e.preventDefault();try{const d=await api('/stamps',{method:'POST',body:JSON.stringify(data(e.target))});$('#actionMsg').textContent='تمت إضافة ختم. المجموع: '+d.stamps;load()}catch(x){$('#actionMsg').textContent=x.message}};
 if(token&&store)show();
+async function loadSettings(){try{const s=await api('/settings');const f=$('#settings');if(f)for(const [k,v] of Object.entries(s))if(f.elements[k])f.elements[k].value=v;const j=await api('/settings');if($('#joinLink'))$('#joinLink').innerHTML='رابط انضمام العملاء: <a target="_blank" href="/join/'+encodeURIComponent(store.slug)+'">فتح صفحة الانضمام</a>';}catch(e){if($('#settingsMsg'))$('#settingsMsg').textContent=e.message}}
+const settingsForm=$('#settings');if(settingsForm)settingsForm.onsubmit=async e=>{e.preventDefault();try{await api('/settings',{method:'PUT',body:JSON.stringify(data(e.target))});$('#settingsMsg').textContent='تم حفظ تصميم البطاقة';}catch(x){$('#settingsMsg').textContent=x.message}};
+const oldShow=show;show=function(){oldShow();loadSettings()};
